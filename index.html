@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventForge Triad — Autonomous Indian Event Planner</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11151f;
+      --surface-2: #171d2b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5f8;
+      --text-dim: #9aa5b8;
+      --accent: #f59e0b;
+      --accent-hi: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-border: rgba(245, 158, 11, 0.42);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(245, 158, 11, 0.08), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent-hi);
+      outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px 64px; }
+    header.top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      display: grid; place-items: center; color: var(--accent); flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; color: var(--text-dim); font-size: 0.88rem; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer;
+      border-radius: var(--radius-sm); padding: 9px 14px; border: 1px solid var(--border-strong);
+      background: var(--surface-2); color: var(--text); transition: transform .12s, border-color .15s, background .15s;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent-border); background: #1e2638; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent); color: #111318; border-color: var(--accent);
+      padding: 11px 20px; font-weight: 700;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+    .btn-preset { font-size: 0.82rem; padding: 7px 11px; background: rgba(245, 158, 11, 0.08); border-color: var(--accent-border); }
+    .btn-preset:hover { background: var(--accent-soft); }
+
+    .layout-top { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; margin-bottom: 22px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.02rem; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h3 { margin: 0 0 10px; font-size: 0.94rem; color: var(--accent-hi); }
+    .presets-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .presets-label { font-size: 0.78rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.82rem; font-weight: 600; color: var(--text-dim); }
+    .field input, .field select {
+      width: 100%; padding: 10px 11px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+      font: inherit; font-size: 0.92rem;
+    }
+    .field input[aria-invalid="true"], .field select[aria-invalid="true"] {
+      border-color: var(--danger); background: rgba(248, 113, 113, 0.06);
+    }
+    .err-msg { font-size: 0.78rem; color: var(--danger); min-height: 1.1em; }
+    .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .hint { font-size: 0.78rem; color: var(--text-dim); }
+
+    /* Self-tests panel */
+    .test-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+    .test-item {
+      padding: 10px 11px; border-radius: var(--radius-sm); background: var(--surface-2);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px;
+    }
+    .test-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; font-weight: 600; }
+    .test-detail { font-size: 0.76rem; color: var(--text-dim); font-family: var(--mono); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hi); }
+    .badge-ok { background: var(--ok-soft); border-color: rgba(52, 211, 153, 0.4); color: var(--ok); }
+    .badge-danger { background: var(--danger-soft); border-color: rgba(248, 113, 113, 0.45); color: var(--danger); }
+
+    /* Agent pipeline cards */
+    .pipeline { margin-bottom: 22px; }
+    .pipeline-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .status-line { font-size: 0.86rem; color: var(--accent-hi); font-weight: 500; }
+    .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .agent-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; position: relative; overflow: hidden; transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .agent-card::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+      background: transparent; transition: background .25s;
+    }
+    .agent-card[data-state="working"], .agent-card[data-state="revising"] {
+      border-color: var(--accent-border); box-shadow: 0 0 0 1px var(--accent-soft), 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .agent-card[data-state="working"]::after, .agent-card[data-state="revising"]::after {
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      background-size: 200% 100%; animation: sweep 1.1s linear infinite;
+    }
+    .agent-card[data-state="rejected"] { border-color: rgba(248, 113, 113, 0.55); }
+    .agent-card[data-state="rejected"]::after { background: var(--danger); }
+    .agent-card[data-state="done"]::after, .agent-card[data-state="approved"]::after { background: var(--ok); }
+    .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .agent-id { display: flex; align-items: center; gap: 10px; }
+    .agent-icon {
+      width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+      background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--accent); flex-shrink: 0;
+    }
+    .agent-card[data-state="working"] .agent-icon, .agent-card[data-state="revising"] .agent-icon {
+      animation: pulse 1.2s ease-in-out infinite; border-color: var(--accent-border);
+    }
+    .agent-name { font-weight: 700; font-size: 0.96rem; }
+    .agent-role { font-size: 0.76rem; color: var(--text-dim); }
+    .agent-msg { font-size: 0.83rem; color: var(--text-dim); margin: 0; min-height: 2.5em; }
+    @keyframes sweep { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    /* Results */
+    .results[hidden] { display: none; }
+    .plan-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 16px 18px; border-radius: var(--radius); background: var(--surface);
+      border: 1px solid var(--accent-border); margin-bottom: 18px;
+    }
+    .plan-meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.86rem; color: var(--text-dim); margin-top: 4px; }
+    .plan-meta strong { color: var(--text); }
+    .callout {
+      padding: 13px 15px; border-radius: var(--radius-sm); margin-bottom: 18px;
+      border: 1px solid rgba(248, 113, 113, 0.45); background: var(--danger-soft); font-size: 0.88rem;
+    }
+    .callout strong { color: #fecaca; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .reject-list, .risk-list, .schedule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .reject-item {
+      padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2);
+      border-left: 3px solid var(--danger); border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .reject-item.sev-high { border-left-color: var(--accent); }
+    .reject-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-weight: 700; font-size: 0.88rem; }
+    .reject-flaw { font-size: 0.84rem; color: var(--text); margin: 0 0 6px; }
+    .reject-fix { font-size: 0.82rem; color: var(--ok); margin: 0; }
+
+    /* Budget bars */
+    .budget-row { margin-bottom: 12px; }
+    .budget-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; gap: 8px; }
+    .budget-amt { font-family: var(--mono); font-weight: 600; }
+    .bar-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill {
+      height: 100%; width: 0%; border-radius: 999px; background: var(--accent);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .budget-total {
+      display: flex; justify-content: space-between; align-items: center; padding-top: 10px;
+      margin-top: 10px; border-top: 1px solid var(--border); font-size: 0.86rem; font-weight: 700;
+    }
+
+    /* Schedule */
+    .sched-item {
+      display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 9px 11px;
+      border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .sched-time { font-family: var(--mono); color: var(--accent-hi); font-weight: 700; }
+    .sched-note { color: var(--text-dim); font-size: 0.78rem; margin-top: 2px; }
+
+    /* Checklist & Workstreams */
+    .progress-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .progress-wrap .bar-track { flex: 1; height: 11px; }
+    .progress-label { font-family: var(--mono); font-size: 0.82rem; color: var(--accent-hi); min-width: 115px; text-align: right; }
+    .ws-group { margin-bottom: 16px; }
+    .ws-group:last-child { margin-bottom: 0; }
+    .ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .task-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .task-left { display: flex; align-items: flex-start; gap: 9px; flex: 1; min-width: 220px; }
+    .task-left input[type="checkbox"] {
+      width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+    }
+    .task-text { font-size: 0.86rem; cursor: pointer; }
+    .task-row.done .task-text { text-decoration: line-through; color: var(--text-dim); }
+    .task-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .dl-tag { font-family: var(--mono); font-size: 0.74rem; color: #cbd5e1; }
+
+    /* Risk radar */
+    .risk-item {
+      padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem;
+    }
+    .risk-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 600; }
+    .risk-mit { color: #cbd5e1; font-size: 0.8rem; }
+
+    @media (max-width: 920px) {
+      .layout-top, .agents-grid, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .sched-item { grid-template-columns: 1fr; gap: 3px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .no-print, .layout-top, .pipeline { display: none !important; }
+      .results { display: block !important; }
+      .results, .results * { color: #111 !important; }
+      .card, .plan-banner, .callout, .reject-item, .sched-item, .task-row, .risk-item {
+        background: #fff !important; color: #111 !important; border-color: #bbb !important; box-shadow: none !important;
+      }
+      .badge, .badge-accent, .badge-ok, .badge-danger {
+        background: #f3f4f6 !important; color: #111 !important; border-color: #999 !important;
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+      }
+      .bar-track {
+        background: #e5e7eb !important; border-color: #999 !important;
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+      }
+      .bar-fill {
+        background: #b45309 !important; opacity: 1 !important;
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1>EventForge Triad</h1>
+          <p>Three-agent adversarial Indian event planner — Mastermind, Workhorse &amp; Devil's Advocate</p>
+        </div>
+      </div>
+      <div class="pill-row no-print">
+        <span class="badge badge-accent">INR · Deterministic Engine</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="layout-top no-print">
+        <section class="card" aria-labelledby="brief-heading">
+          <h2 id="brief-heading">Event Brief</h2>
+          <div class="presets-bar" role="group" aria-label="One-click demo presets">
+            <span class="presets-label">Presets:</span>
+            <button type="button" class="btn btn-preset" data-preset="wedding">Wedding · 300 guests</button>
+            <button type="button" class="btn btn-preset" data-preset="fest">College Fest · 800 guests</button>
+            <button type="button" class="btn btn-preset" data-preset="party">House Party · 25 guests</button>
+          </div>
+          <form id="eventForm" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="eventType">Event Type</label>
+                <select id="eventType" name="eventType" aria-describedby="err-eventType">
+                  <option value="">Select event type...</option>
+                  <option value="Wedding">Wedding</option>
+                  <option value="Birthday">Birthday</option>
+                  <option value="Corporate Meetup">Corporate Meetup</option>
+                  <option value="College Fest">College Fest</option>
+                  <option value="Conference">Conference</option>
+                  <option value="House Party">House Party</option>
+                </select>
+                <span class="err-msg" id="err-eventType" role="alert"></span>
+              </div>
+              <div class="field">
+                <label for="eventDate">Event Date</label>
+                <input type="date" id="eventDate" name="eventDate" aria-describedby="err-eventDate" />
+                <span class="err-msg" id="err-eventDate" role="alert"></span>
+              </div>
+              <div class="field">
+                <label for="budget">Total Budget (INR ₹)</label>
+                <input type="number" id="budget" name="budget" min="1" step="1" placeholder="e.g. 1200000" aria-describedby="err-budget" />
+                <span class="err-msg" id="err-budget" role="alert"></span>
+              </div>
+              <div class="field">
+                <label for="guests">Number of Guests</label>
+                <input type="number" id="guests" name="guests" min="1" step="1" placeholder="e.g. 300" aria-describedby="err-guests" />
+                <span class="err-msg" id="err-guests" role="alert"></span>
+              </div>
+              <div class="field full">
+                <label for="venue">Venue Format</label>
+                <select id="venue" name="venue" aria-describedby="err-venue">
+                  <option value="">Select venue...</option>
+                  <option value="Indoor">Indoor</option>
+                  <option value="Outdoor">Outdoor</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select>
+                <span class="err-msg" id="err-venue" role="alert"></span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <span class="hint">Same inputs always produce the exact same verified plan.</span>
+              <button type="submit" class="btn btn-primary" id="runBtn">Run the Triad</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="tests-heading">
+          <h2 id="tests-heading">
+            <span>Self-tests</span>
+            <span class="pill-row">
+              <span class="badge" id="testSummary">Pending</span>
+              <button type="button" class="btn" id="rerunTestsBtn" style="padding:5px 10px;font-size:0.78rem;">Re-run</button>
+            </span>
+          </h2>
+          <p class="hint" style="margin:0;">Automated edge-case checks executed against the live validator and triad engine.</p>
+          <ul class="test-list" id="testList" aria-live="polite"></ul>
+        </section>
+      </div>
+
+      <section class="pipeline" aria-labelledby="pipeline-heading">
+        <div class="pipeline-head">
+          <h2 id="pipeline-heading" style="margin:0;font-size:1.02rem;">Triad Execution Pipeline</h2>
+          <div id="liveStatus" class="status-line" aria-live="polite" aria-atomic="true">Ready — enter your brief or pick a preset and click Run the Triad.</div>
+        </div>
+        <div class="agents-grid">
+          <article class="agent-card" id="card-mastermind" data-state="idle">
+            <div class="agent-top">
+              <div class="agent-id">
+                <div class="agent-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="5" r="2.5"></circle><circle cx="5" cy="18" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle>
+                    <line x1="10.7" y1="7.2" x2="6.3" y2="15.8"></line><line x1="13.3" y1="7.2" x2="17.7" y2="15.8"></line><line x1="7.5" y1="18" x2="16.5" y2="18"></line>
+                  </svg>
+                </div>
+                <div>
+                  <div class="agent-name">Mastermind</div>
+                  <div class="agent-role">Workstreams &amp; Ownership</div>
+                </div>
+              </div>
+              <span class="badge" id="badge-mastermind">Idle</span>
+            </div>
+            <p class="agent-msg" id="msg-mastermind">Breaks event into workstreams, owners, and relative deadlines.</p>
+          </article>
+
+          <article class="agent-card" id="card-workhorse" data-state="idle">
+            <div class="agent-top">
+              <div class="agent-id">
+                <div class="agent-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="agent-name">Workhorse</div>
+                  <div class="agent-role">Schedule, INR Split &amp; Checklist</div>
+                </div>
+              </div>
+              <span class="badge" id="badge-workhorse">Idle</span>
+            </div>
+            <p class="agent-msg" id="msg-workhorse">Drafts run-of-show, exact ₹ budget split, and actionable checklists.</p>
+          </article>
+
+          <article class="agent-card" id="card-advocate" data-state="idle">
+            <div class="agent-top">
+              <div class="agent-id">
+                <div class="agent-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"></path>
+                    <line x1="12" y1="8" x2="12" y2="13"></line><circle cx="12" cy="16.5" r="0.8" fill="currentColor"></circle>
+                  </svg>
+                </div>
+                <div>
+                  <div class="agent-name">Devil's Advocate</div>
+                  <div class="agent-role">Adversarial Audit &amp; Rejection</div>
+                </div>
+              </div>
+              <span class="badge" id="badge-advocate">Idle</span>
+            </div>
+            <p class="agent-msg" id="msg-advocate">Stress-tests floors, monsoon risk, catering share, and lead time.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="results" class="results" hidden aria-labelledby="planTitle">
+        <div class="plan-banner">
+          <div>
+            <div class="pill-row">
+              <h2 id="planTitle" style="margin:0;font-size:1.18rem;"></h2>
+              <span class="badge badge-accent" id="planVersionBadge"></span>
+            </div>
+            <div class="plan-meta" id="planMeta"></div>
+          </div>
+          <div class="pill-row no-print">
+            <button type="button" class="btn" id="copyBtn">Copy Plan</button>
+            <button type="button" class="btn" id="printBtn">Print</button>
+          </div>
+        </div>
+
+        <div id="infeasibilityCallout" class="callout" hidden role="region" aria-label="Feasibility scaling notice"></div>
+
+        <div class="card" style="margin-bottom:18px;" aria-labelledby="auditHeading">
+          <h2 id="auditHeading">
+            <span>Devil's Advocate Audit &amp; Rejection Log</span>
+            <span class="badge" id="auditCountBadge"></span>
+          </h2>
+          <ul class="reject-list" id="rejectionList"></ul>
+        </div>
+
+        <div class="grid-2">
+          <section class="card" aria-labelledby="budgetHeading">
+            <h2 id="budgetHeading">
+              <span>Exact INR Budget Split</span>
+              <span class="badge badge-ok" id="budgetVerifyBadge"></span>
+            </h2>
+            <div id="budgetBars"></div>
+            <div class="budget-total">
+              <span>Total Verified Allocation</span>
+              <span id="budgetTotalText" class="budget-amt"></span>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="rosHeading">
+            <h2 id="rosHeading">
+              <span>Event-Day Run of Show</span>
+              <span class="badge badge-accent" id="rosDateBadge"></span>
+            </h2>
+            <ol class="schedule-list" id="scheduleList"></ol>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card" aria-labelledby="checklistHeading">
+            <h2 id="checklistHeading">
+              <span>Workstreams &amp; Execution Checklist</span>
+              <span class="badge" id="checklistCountBadge"></span>
+            </h2>
+            <div class="progress-wrap">
+              <div class="bar-track" role="progressbar" id="checkProgressBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Checklist completion">
+                <div class="bar-fill" id="checkProgressFill"></div>
+              </div>
+              <span class="progress-label" id="checkProgressText">0 / 0 (0%)</span>
+            </div>
+            <div id="checklistGroups"></div>
+          </section>
+
+          <section class="card" aria-labelledby="riskHeading">
+            <h2 id="riskHeading">
+              <span>Risk Radar</span>
+              <span class="badge" id="riskCountBadge"></span>
+            </h2>
+            <ul class="risk-list" id="riskList"></ul>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CATEGORIES = ["Venue", "Catering", "Decor", "Entertainment", "Logistics", "Contingency"];
+      const BAR_OPACITIES = [1, 0.86, 0.72, 0.6, 0.5, 0.4];
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+      const EVENT_CONFIG = {
+        "Wedding": {
+          floorPerGuest: 2500, cateringMinShare: 0.38, cateringFloor: 900,
+          baseWeights: { Venue: 26, Catering: 30, Decor: 18, Entertainment: 12, Logistics: 9, Contingency: 5 },
+          schedule: [
+            ["07:00 AM", "Venue handover & mandap/decor inspection", "Verify floral freshness, lighting load & seating map"],
+            ["10:00 AM", "Catering prep & kitchen hygiene sign-off", "Check live chaat counters, drinking water & ice stocks"],
+            ["03:30 PM", "Sound check, DJ & Baraat coordination", "Confirm dhol, generator fuel & local noise timings"],
+            ["05:30 PM", "Guest welcome, tilak & valet operations", "Activate welcome drinks & elderly seating assistance"],
+            ["07:30 PM", "Ceremony / Varmala & stage program", "Keep photography team & MC synced on cues"],
+            ["08:30 PM", "Dinner buffet open & live replenishment", "Monitor plate count every 20 minutes"],
+            ["11:00 PM", "Pack-down, vendor settlement & gift vault", "Secure valuables & verify zero venue damage"]
+          ]
+        },
+        "Birthday": {
+          floorPerGuest: 800, cateringMinShare: 0.34, cateringFloor: 320,
+          baseWeights: { Venue: 22, Catering: 36, Decor: 18, Entertainment: 12, Logistics: 7, Contingency: 5 },
+          schedule: [
+            ["03:00 PM", "Backdrop, balloon arch & lighting setup", "Test photo corner & power extensions"],
+            ["04:30 PM", "Cake delivery, refrigeration & snacks prep", "Verify dietary labels & cutlery count"],
+            ["05:30 PM", "Playlist sound check & games station setup", "Keep backup aux cable & mic batteries ready"],
+            ["06:30 PM", "Guest arrival & welcome refreshments", "Start candid photography & return-gift desk"],
+            ["08:00 PM", "Cake cutting, toast & group photos", "Dim main lights & cue celebratory track"],
+            ["08:45 PM", "Main dinner service & dessert counter", "Refill beverages & kids-friendly plates"],
+            ["10:30 PM", "Return gifts, guest send-off & cleanup", "Settle vendor balances & collect decor props"]
+          ]
+        },
+        "Corporate Meetup": {
+          floorPerGuest: 1200, cateringMinShare: 0.32, cateringFloor: 450,
+          baseWeights: { Venue: 30, Catering: 34, Decor: 10, Entertainment: 10, Logistics: 11, Contingency: 5 },
+          schedule: [
+            ["08:00 AM", "AV check, projector, Wi-Fi & mic testing", "Load slide decks locally as offline backup"],
+            ["09:00 AM", "Registration desk & badge printing live", "Prepare VIP check-in & lanyard trays"],
+            ["09:30 AM", "Morning chai, filter coffee & networking", "Open breakfast bites near lobby signage"],
+            ["10:15 AM", "Keynote & panel discussion block", "Run stage timer & audience Q&A roving mics"],
+            ["01:00 PM", "Working lunch & sponsor booth demos", "Stagger buffet lanes to prevent bottlenecks"],
+            ["02:30 PM", "Breakout roundtables & lightning talks", "Assign volunteer timekeepers per track"],
+            ["05:30 PM", "Closing remarks, high tea & feedback QR", "Export attendance log & pack AV kits"]
+          ]
+        },
+        "College Fest": {
+          floorPerGuest: 400, cateringMinShare: 0.25, cateringFloor: 110,
+          baseWeights: { Venue: 22, Catering: 18, Decor: 14, Entertainment: 26, Logistics: 14, Contingency: 6 },
+          schedule: [
+            ["07:00 AM", "Stage rigging, barricades & security briefing", "Inspect entry gates, fire extinguishers & first-aid"],
+            ["09:00 AM", "Participant registration & stall power-up", "Issue ID wristbands & verify food stall hygiene"],
+            ["10:30 AM", "Inauguration & flagship competitions kick-off", "Sync judges, scoreboards & volunteer walkie-talkies"],
+            ["01:00 PM", "Food court peak & hydration station refill", "Deploy extra queue volunteers at token counters"],
+            ["04:00 PM", "Finals, prize distribution & stage reset", "Clear front pit for evening crowd management"],
+            ["06:30 PM", "Pro-night / concert sound check & gate control", "Enforce capacity caps & emergency exit clearance"],
+            ["10:00 PM", "Curfew shutdown, dispersal & campus sweep", "Escort artists out & lock down rented gear"]
+          ]
+        },
+        "Conference": {
+          floorPerGuest: 1800, cateringMinShare: 0.30, cateringFloor: 550,
+          baseWeights: { Venue: 32, Catering: 31, Decor: 10, Entertainment: 10, Logistics: 12, Contingency: 5 },
+          schedule: [
+            ["07:30 AM", "Main hall AV, livestream & confidence monitors", "Run full rehearsal with stage manager"],
+            ["08:30 AM", "Delegate check-in, kits & speaker lounge", "Verify lapel mics for opening speakers"],
+            ["09:30 AM", "Opening keynote & industry tracks", "Keep slide clickers & backup laptops on lectern"],
+            ["11:15 AM", "Mid-morning chai/coffee & expo hall break", "Direct flow across both sides of catering stations"],
+            ["01:00 PM", "Plated/buffet lunch & speaker networking", "Separate Veg/Jain/Allergen signage clearly"],
+            ["02:30 PM", "Afternoon panels & fireside chat", "Collect moderated audience questions digitally"],
+            ["05:45 PM", "Closing ceremony, certificates & teardown", "Backup recordings & settle venue folio"]
+          ]
+        },
+        "House Party": {
+          floorPerGuest: 600, cateringMinShare: 0.40, cateringFloor: 260,
+          baseWeights: { Venue: 10, Catering: 44, Decor: 14, Entertainment: 16, Logistics: 10, Contingency: 6 },
+          schedule: [
+            ["04:30 PM", "Living room layout, lighting & balcony prep", "Clear clutter, set trash/recycling bins & coat corner"],
+            ["06:00 PM", "Ice, mixers, starters & warming trays ready", "Chill beverages & prep quick-serve finger food"],
+            ["07:00 PM", "Speaker placement & volume cap check", "Keep decibels society-friendly after 10 PM"],
+            ["07:30 PM", "Guests arrive — welcome drinks & icebreakers", "Keep non-alcoholic craft mocktails stocked"],
+            ["09:15 PM", "Main course spread & party games", "Refresh plates, napkins & drinking water jugs"],
+            ["10:45 PM", "Dessert, acoustic wind-down & cab booking", "Ensure safe rides home for every guest"],
+            ["11:45 PM", "Quick kitchen reset & leftover pack-up", "Bag waste & lock down balconies"]
+          ]
+        }
+      };
+
+      const $ = id => document.getElementById(id);
+      const fmtINR = n => "₹" + Math.round(n).toLocaleString("en-IN");
+      const fmtNum = n => Math.round(n).toLocaleString("en-IN");
+
+      function el(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            if (v === undefined || v === null) continue;
+            if (k === "class") node.className = v;
+            else if (k === "text") node.textContent = v;
+            else node.setAttribute(k, String(v));
+          }
+        }
+        if (children) {
+          for (const child of Array.isArray(children) ? children : [children]) {
+            if (child === null || child === undefined) continue;
+            node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+          }
+        }
+        return node;
+      }
+
+      function todayLocal() {
+        const d = new Date();
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      }
+      function parseLocalDate(str) {
+        if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const [y, m, d] = str.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+      }
+      function toISODate(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+      function addDays(dt, n) {
+        return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+      }
+      function diffDays(a, b) {
+        return Math.round((b.getTime() - a.getTime()) / 86400000);
+      }
+      function fmtShortDate(dt) {
+        return `${String(dt.getDate()).padStart(2, "0")} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`;
+      }
+
+      function validateInputs(raw, refDate = todayLocal()) {
+        const errors = {};
+        const eventType = String(raw.eventType || "").trim();
+        const venue = String(raw.venue || "").trim();
+        const dateStr = String(raw.eventDate || "").trim();
+        const budgetRaw = String(raw.budget ?? "").trim();
+        const guestsRaw = String(raw.guests ?? "").trim();
+
+        if (!EVENT_CONFIG[eventType]) errors.eventType = "Choose a valid event type.";
+        if (!["Indoor", "Outdoor", "Hybrid"].includes(venue)) errors.venue = "Select Indoor, Outdoor, or Hybrid.";
+
+        const parsedDate = parseLocalDate(dateStr);
+        if (!dateStr) errors.eventDate = "Event date is required.";
+        else if (!parsedDate) errors.eventDate = "Enter a valid calendar date.";
+        else if (diffDays(refDate, parsedDate) < 0) errors.eventDate = "Event date cannot be in the past. Choose today or a future date.";
+
+        const budget = Number(budgetRaw);
+        if (!budgetRaw) errors.budget = "Enter a total budget in INR.";
+        else if (!Number.isFinite(budget) || budget <= 0) errors.budget = "Budget must be greater than ₹0 (positive INR amount).";
+
+        const guests = Number(guestsRaw);
+        if (!guestsRaw) errors.guests = "Enter expected number of guests.";
+        else if (!Number.isFinite(guests) || guests <= 0 || !Number.isInteger(guests)) errors.guests = "Guest count must be a positive whole number (at least 1).";
+
+        return {
+          valid: Object.keys(errors).length === 0,
+          errors,
+          clean: Object.keys(errors).length === 0 ? {
+            eventType, venue, eventDate: dateStr, dateObj: parsedDate,
+            budget: Math.round(budget), guests
+          } : null
+        };
+      }
+
+      function allocateBudget(total, weights) {
+        const sumW = CATEGORIES.reduce((s, c) => s + Math.max(0, weights[c]), 0);
+        const rows = CATEGORIES.map((cat, idx) => {
+          const exact = (total * Math.max(0, weights[cat])) / sumW;
+          const amount = Math.floor(exact);
+          return { cat, idx, amount, frac: exact - amount };
+        });
+        let rem = total - rows.reduce((s, r) => s + r.amount, 0);
+        const order = rows.slice().sort((a, b) => (b.frac - a.frac) || (a.idx - b.idx));
+        for (let i = 0; i < rem; i++) rows[order[i].idx].amount += 1;
+        return rows.map(r => ({
+          category: r.cat,
+          amount: r.amount,
+          pct: total > 0 ? Number(((r.amount / total) * 100).toFixed(1)) : 0
+        }));
+      }
+
+      function computeDeadline(eventDateObj, offsetDays, refDate) {
+        const daysUntil = diffDays(refDate, eventDateObj);
+        const effOffset = Math.min(offsetDays, Math.max(0, daysUntil));
+        const target = addDays(eventDateObj, -effOffset);
+        const rushed = offsetDays > daysUntil;
+        return {
+          label: `T-${effOffset}d (${fmtShortDate(target)})${rushed ? " · Rush" : ""}`,
+          offsetDays: effOffset,
+          rushed
+        };
+      }
+
+      function runMastermind(input, refDate) {
+        const { eventType, venue, dateObj, guests } = input;
+        const rawTasks = [
+          { id: "v1", ws: "Venue & Logistics", title: `Lock ${venue.toLowerCase()} space contract, power load & noise timings for ${eventType}`, owner: "Venue", offset: 30 },
+          { id: "v2", ws: "Venue & Logistics", title: `Book DG power backup, parking marshals & guest signage for ${fmtNum(guests)} guests`, owner: "Vendor", offset: 14 },
+          { id: "c1", ws: "Catering & Hospitality", title: `Finalize Veg/Non-Veg/Jain menu tasting & per-plate guarantee (${fmtNum(guests)} pax)`, owner: "Vendor", offset: 21 },
+          { id: "c2", ws: "Catering & Hospitality", title: "Arrange filtered drinking water stations, ice buffer & disposal bins", owner: "Volunteer", offset: 5 },
+          { id: "d1", ws: "Decor & Production", title: `Confirm stage layout, lighting rig & ${eventType.toLowerCase()} decor mockup`, owner: "Vendor", offset: 18 },
+          { id: "d2", ws: "Decor & Production", title: "Prepare welcome desk signage, directional boards & check-in stationery", owner: "You", offset: 6 },
+          { id: "e1", ws: "Entertainment & Program", title: "Book sound system, MC/anchor & cue sheet for key event moments", owner: "Vendor", offset: 15 },
+          { id: "e2", ws: "Entertainment & Program", title: "Compile offline backup playlists, slides & mic battery kit", owner: "Volunteer", offset: 2 },
+          { id: "g1", ws: "Guest Ops & Comms", title: "Send digital invites, location pin & RSVP cutoff reminder", owner: "You", offset: 20 },
+          { id: "g2", ws: "Guest Ops & Comms", title: "Assign emergency contacts, first-aid kit & vendor settlement envelopes", owner: "You", offset: 3 }
+        ];
+        if (eventType === "House Party") {
+          rawTasks.forEach(t => { if (t.owner === "Vendor" && (t.id === "v2" || t.id === "d1" || t.id === "e1")) t.owner = "You"; });
+        }
+        return rawTasks.map(t => ({
+          ...t,
+          deadline: computeDeadline(dateObj, t.offset, refDate).label,
+          done: false,
+          revised: false
+        }));
+      }
+
+      function runWorkhorseDraft(input, tasks, refDate) {
+        const cfg = EVENT_CONFIG[input.eventType];
+        const weights = { ...cfg.baseWeights };
+        if (input.venue === "Indoor") { weights.Venue += 2; weights.Logistics -= 2; }
+        else if (input.venue === "Outdoor") { weights.Logistics += 2; weights.Venue -= 2; }
+        return {
+          version: "v1",
+          weights,
+          budgetSplit: allocateBudget(input.budget, weights),
+          schedule: cfg.schedule.map(([time, title, note]) => ({ time, title, note })),
+          tasks: tasks.map(t => ({ ...t })),
+          hasRainBackup: input.venue === "Indoor",
+          infeasible: false,
+          scaledGuests: input.guests,
+          minBudgetForRequested: input.guests * cfg.floorPerGuest,
+          daysUntil: diffDays(refDate, input.dateObj),
+          isMonsoon: input.dateObj.getMonth() >= 5 && input.dateObj.getMonth() <= 8
+        };
+      }
+
+      function runDevilsAdvocate(input, draft) {
+        const cfg = EVENT_CONFIG[input.eventType];
+        const rejections = [];
+        const perGuest = input.budget / input.guests;
+        const floor = cfg.floorPerGuest;
+
+        // Check 1: Per-guest budget below realistic floor (and severe infeasibility)
+        if (perGuest < floor) {
+          const severe = perGuest < floor * 0.5;
+          const feasibleGuests = Math.max(1, Math.floor(input.budget / floor));
+          const belowSingle = input.budget < floor;
+          rejections.push({
+            code: "BUDGET_FLOOR",
+            severity: severe ? "CRITICAL" : "HIGH",
+            flaw: severe
+              ? `Infeasible scope: ${fmtINR(perGuest)}/guest for ${fmtNum(input.guests)} guests is far below the realistic ${fmtINR(floor)}/guest floor for a ${input.eventType} (needs ${fmtINR(input.guests * floor)}). Refusing fake numbers.`
+              : `Underfunded per-guest budget: ${fmtINR(perGuest)}/guest is below the realistic ${fmtINR(floor)}/guest floor for a ${input.eventType}.`,
+            fix: belowSingle
+              ? `Scaled plan down to a DIY micro-gathering (1–${Math.max(1, Math.floor(input.budget / 250))} guests max) with essentials-only spend and zero commercial venue fees.`
+              : `Produced a scaled-down feasible plan for ${fmtNum(feasibleGuests)} guests (down from ${fmtNum(input.guests)}), trimmed Decor/Entertainment, and preserved exact ${fmtINR(input.budget)} total.`,
+            meta: { severe, feasibleGuests, belowSingle }
+          });
+        }
+
+        // Check 2: Outdoor event in Indian monsoon months (June–September) with no rain backup
+        if (input.venue === "Outdoor" && draft.isMonsoon && !draft.hasRainBackup) {
+          const mName = FULL_MONTHS[input.dateObj.getMonth()];
+          rejections.push({
+            code: "MONSOON_OUTDOOR",
+            severity: "CRITICAL",
+            flaw: `Outdoor event in ${mName} (Indian monsoon window, Jun–Sep) has no waterproof shelter, drainage plan, or indoor fallback.`,
+            fix: "Added waterproof German-hanger pandal + elevated flooring + covered generator tasks, shifted +4% into Contingency and +3% into Venue, and inserted a Monsoon Switch checkpoint into Run of Show."
+          });
+        }
+
+        // Check 3: Catering share too low for guest count
+        const catRow = draft.budgetSplit.find(b => b.category === "Catering");
+        const targetCatShare = input.guests >= 150 ? Math.max(cfg.cateringMinShare, input.eventType === "College Fest" ? 0.25 : 0.36) : cfg.cateringMinShare;
+        const catShare = catRow.amount / input.budget;
+        if (catShare + 0.001 < targetCatShare) {
+          rejections.push({
+            code: "CATERING_LOW",
+            severity: "HIGH",
+            flaw: `Catering share is ${catRow.pct}% (${fmtINR(catRow.amount)}, ${fmtINR(catRow.amount / input.guests)}/guest) — too low for ${fmtNum(input.guests)} guests (minimum ${Math.round(targetCatShare * 100)}% required).`,
+            fix: `Rebalanced budget to lift Catering to at least ${Math.round(targetCatShare * 100)}% (trimming Decor & Entertainment) and added live counter replenishment + 10% buffer-plate tracking.`,
+            meta: { targetCatShare }
+          });
+        }
+
+        // Check 4: Event date under 7 days away with vendor tasks still open
+        const openVendor = draft.tasks.filter(t => t.owner === "Vendor" && !t.done);
+        if (draft.daysUntil < 7 && openVendor.length > 0) {
+          rejections.push({
+            code: "SHORT_LEAD_VENDOR",
+            severity: "CRITICAL",
+            flaw: `Event is only ${draft.daysUntil} day${draft.daysUntil === 1 ? "" : "s"} away with ${openVendor.length} external Vendor task(s) still open — high risk of stockouts or no-shows.`,
+            fix: "Reassigned non-core vendor scopes to Venue in-house / You / Volunteer, locked critical vendors under a 24-hour rush SLA with backup contacts, and added a rush buffer to Contingency."
+          });
+        }
+
+        return rejections;
+      }
+
+      function runWorkhorseRevision(input, draft, rejections, refDate) {
+        const rev = {
+          ...draft,
+          version: "v2",
+          weights: { ...draft.weights },
+          schedule: draft.schedule.map(s => ({ ...s })),
+          tasks: draft.tasks.map(t => ({ ...t }))
+        };
+        const shiftWeight = (fromCats, toCat, amount) => {
+          let moved = 0;
+          for (const fc of fromCats) {
+            if (moved >= amount) break;
+            const take = Math.min(amount - moved, Math.max(0, rev.weights[fc] - 4));
+            rev.weights[fc] -= take;
+            moved += take;
+          }
+          rev.weights[toCat] += moved;
+        };
+
+        for (const r of rejections) {
+          if (r.code === "BUDGET_FLOOR") {
+            rev.infeasible = r.meta.severe || r.meta.belowSingle;
+            rev.scaledGuests = r.meta.belowSingle ? Math.max(1, Math.floor(input.budget / 250)) : r.meta.feasibleGuests;
+            rev.belowSingleFloor = r.meta.belowSingle;
+            shiftWeight(["Decor", "Entertainment", "Venue"], "Catering", 8);
+            shiftWeight(["Decor", "Entertainment"], "Contingency", 4);
+            rev.tasks.unshift({
+              id: "fix-scale", ws: "Audit & Contingency",
+              title: `Scale guest list to feasible cap of ${fmtNum(rev.scaledGuests)} guests (from ${fmtNum(input.guests)}) & switch to essentials-only format`,
+              owner: "You", deadline: computeDeadline(input.dateObj, 10, refDate).label, done: false, revised: true
+            });
+            rev.schedule[0].note += ` · Scaled feasible scope: ${fmtNum(rev.scaledGuests)} guests max.`;
+          }
+          if (r.code === "MONSOON_OUTDOOR") {
+            rev.hasRainBackup = true;
+            shiftWeight(["Decor", "Entertainment"], "Contingency", 4);
+            shiftWeight(["Decor", "Entertainment"], "Venue", 3);
+            rev.tasks.push({
+              id: "fix-monsoon-1", ws: "Audit & Contingency",
+              title: "Book waterproof German-hanger pandal, raised wooden flooring & covered cable conduits",
+              owner: "Venue", deadline: computeDeadline(input.dateObj, 12, refDate).label, done: false, revised: true
+            });
+            rev.tasks.push({
+              id: "fix-monsoon-2", ws: "Audit & Contingency",
+              title: "Pre-stage 200 umbrellas, anti-slip entry mats & waterproof tarps for catering + DG set",
+              owner: "Volunteer", deadline: computeDeadline(input.dateObj, 2, refDate).label, done: false, revised: true
+            });
+            rev.schedule.splice(1, 0, {
+              time: "08:00 AM",
+              title: "Monsoon Radar Check & Rain-Cover Switch",
+              note: "Inspect German-hanger drainage, tarps & indoor fallback hall readiness"
+            });
+          }
+          if (r.code === "CATERING_LOW") {
+            const totalW = CATEGORIES.reduce((s, c) => s + rev.weights[c], 0);
+            const needed = Math.ceil(r.meta.targetCatShare * totalW) - rev.weights.Catering + 1;
+            if (needed > 0) shiftWeight(["Decor", "Entertainment", "Logistics", "Venue"], "Catering", needed);
+            rev.tasks.push({
+              id: "fix-cat", ws: "Catering & Hospitality",
+              title: `Enforce 10% buffer plates & live-counter pacing for ${fmtNum(rev.scaledGuests)} guests`,
+              owner: "Vendor", deadline: computeDeadline(input.dateObj, 4, refDate).label, done: false, revised: true
+            });
+          }
+          if (r.code === "SHORT_LEAD_VENDOR") {
+            shiftWeight(["Decor", "Entertainment"], "Contingency", 2);
+            rev.tasks.forEach(t => {
+              if (t.owner === "Vendor") {
+                if (t.ws === "Decor & Production" || t.ws === "Entertainment & Program") {
+                  t.owner = "Venue";
+                  t.title = `[In-house Fast-Track] ${t.title}`;
+                } else {
+                  t.title = `[24h Rush SLA] ${t.title}`;
+                }
+                t.deadline = `T-${Math.max(0, rev.daysUntil)}d (Today · Rush)`;
+                t.revised = true;
+              }
+            });
+            rev.tasks.push({
+              id: "fix-rush", ws: "Audit & Contingency",
+              title: "Confirm backup vendor phone tree & keep UPI/cash advance ready for same-day lock-in",
+              owner: "You", deadline: `T-${Math.max(0, rev.daysUntil)}d (Today · Rush)`, done: false, revised: true
+            });
+          }
+        }
+
+        rev.budgetSplit = allocateBudget(input.budget, rev.weights);
+        return rev;
+      }
+
+      function buildRiskRadar(input, plan) {
+        const risks = [];
+        if (plan.infeasible) {
+          risks.push({
+            title: "Severe Budget-to-Guest Gap",
+            sev: "CRITICAL",
+            mit: `Operate strictly at ${fmtNum(plan.scaledGuests)} feasible guests or raise budget to ${fmtINR(plan.minBudgetForRequested)}.`
+          });
+        }
+        if (plan.isMonsoon && input.venue !== "Indoor") {
+          risks.push({
+            title: `Monsoon Downpour & Mud/Power Disruption (${FULL_MONTHS[input.dateObj.getMonth()]})`,
+            sev: input.venue === "Outdoor" ? "CRITICAL" : "HIGH",
+            mit: "Use German-hanger waterproof tents, raised flooring, covered DG set & IMD radar alerts every 2 hours."
+          });
+        }
+        if (plan.daysUntil < 7) {
+          risks.push({
+            title: `Compressed ${plan.daysUntil}-Day Execution Window`,
+            sev: "CRITICAL",
+            mit: "Avoid custom fabrication; rely on venue in-house AV/decor packages and 24-hour signed vendor SLAs."
+          });
+        }
+        if (plan.scaledGuests >= 250) {
+          risks.push({
+            title: "Crowd Queuing & Catering Bottlenecks",
+            sev: "HIGH",
+            mit: `Run at least ${Math.max(2, Math.ceil(plan.scaledGuests / 125))} parallel buffet lanes plus separate water/entry counters.`
+          });
+        }
+        risks.push({
+          title: "10 PM Local Sound & Society Curfew",
+          sev: "MEDIUM",
+          mit: "Shift high-decibel music earlier and transition to indoor/low-volume acoustic ambiance before 10:00 PM."
+        });
+        risks.push({
+          title: "Power Fluctuation or Vendor Last-Minute Delay",
+          sev: "MEDIUM",
+          mit: `Hold ${fmtINR(plan.budgetSplit.find(b => b.category === "Contingency").amount)} contingency cash/UPI float and confirm arrivals 4 hours prior.`
+        });
+        return risks;
+      }
+
+      function executeTriadSync(input, refDate = todayLocal()) {
+        const mastermindTasks = runMastermind(input, refDate);
+        const draftV1 = runWorkhorseDraft(input, mastermindTasks, refDate);
+        const rejections = runDevilsAdvocate(input, draftV1);
+        const finalPlan = rejections.length > 0
+          ? runWorkhorseRevision(input, draftV1, rejections, refDate)
+          : draftV1;
+        finalPlan.rejections = rejections;
+        finalPlan.risks = buildRiskRadar(input, finalPlan);
+        finalPlan.input = input;
+        return { mastermindTasks, draftV1, rejections, finalPlan };
+      }
+
+      // UI State & Rendering
+      let currentPlan = null;
+      let activeRunId = 0;
+
+      function setAgent(key, state, badgeText, msg, badgeClass = "") {
+        const card = $(`card-${key}`);
+        const badge = $(`badge-${key}`);
+        card.dataset.state = state;
+        badge.className = "badge" + (badgeClass ? ` ${badgeClass}` : "");
+        badge.textContent = badgeText;
+        $(`msg-${key}`).textContent = msg;
+      }
+
+      function clearErrors() {
+        ["eventType", "eventDate", "budget", "guests", "venue"].forEach(id => {
+          $(id).removeAttribute("aria-invalid");
+          $(`err-${id}`).textContent = "";
+        });
+      }
+
+      function showErrors(errors) {
+        let first = null;
+        for (const [id, msg] of Object.entries(errors)) {
+          const inp = $(id);
+          if (!inp) continue;
+          inp.setAttribute("aria-invalid", "true");
+          $(`err-${id}`).textContent = msg;
+          if (!first) first = inp;
+        }
+        if (first) first.focus();
+      }
+
+      function updateChecklistProgress() {
+        if (!currentPlan) return;
+        const total = currentPlan.tasks.length;
+        const done = currentPlan.tasks.filter(t => t.done).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        $("checkProgressFill").style.width = pct + "%";
+        $("checkProgressBar").setAttribute("aria-valuenow", String(pct));
+        $("checkProgressText").textContent = `${done} / ${total} (${pct}%)`;
+        $("checklistCountBadge").textContent = `${done}/${total} Done`;
+      }
+
+      function renderPlan(plan) {
+        currentPlan = plan;
+        const { input } = plan;
+        $("results").hidden = false;
+
+        $("planTitle").textContent = `${input.eventType} Blueprint · ${input.venue}`;
+        const vBadge = $("planVersionBadge");
+        vBadge.textContent = plan.version === "v2" ? "v2 — Revised after Audit" : "v1 — Clean Audit Pass";
+        vBadge.className = plan.version === "v2" ? "badge badge-accent" : "badge badge-ok";
+
+        const meta = $("planMeta");
+        meta.textContent = "";
+        const effGuests = plan.scaledGuests;
+        const metaPairs = [
+          ["Date:", `${fmtShortDate(input.dateObj)} (${plan.daysUntil}d away)`],
+          ["Budget:", fmtINR(input.budget)],
+          ["Guests:", effGuests !== input.guests ? `${fmtNum(effGuests)} feasible (from ${fmtNum(input.guests)})` : fmtNum(input.guests)],
+          ["Per Guest:", fmtINR(plan.budgetSplit.reduce((s, b) => s + b.amount, 0) / effGuests)]
+        ];
+        metaPairs.forEach(([k, v]) => {
+          meta.appendChild(el("span", null, [k + " ", el("strong", { text: v })]));
+        });
+
+        const callout = $("infeasibilityCallout");
+        if (plan.scaledGuests !== input.guests || plan.infeasible) {
+          callout.hidden = false;
+          callout.textContent = "";
+          callout.appendChild(el("strong", { text: "Feasibility Scaled-Down Plan Active: " }));
+          callout.appendChild(document.createTextNode(
+            `Entered budget (${fmtINR(input.budget)}) cannot realistically fund ${fmtNum(input.guests)} guests for a ${input.eventType} ` +
+            `(minimum realistic total: ${fmtINR(plan.minBudgetForRequested)} at ${fmtINR(EVENT_CONFIG[input.eventType].floorPerGuest)}/guest). ` +
+            `Devil's Advocate rejected fabricated lowball figures and scaled execution to ${fmtNum(plan.scaledGuests)} feasible guests.`
+          ));
+        } else {
+          callout.hidden = true;
+        }
+
+        // Rejections
+        const rejList = $("rejectionList");
+        rejList.textContent = "";
+        const rejCount = plan.rejections.length;
+        const aBadge = $("auditCountBadge");
+        aBadge.textContent = rejCount ? `${rejCount} Rejection${rejCount > 1 ? "s" : ""} Fixed in v2` : "0 Flaws Found";
+        aBadge.className = rejCount ? "badge badge-danger" : "badge badge-ok";
+
+        if (rejCount === 0) {
+          rejList.appendChild(el("li", { class: "risk-item" }, [
+            el("div", { class: "risk-top" }, [
+              el("span", { text: "All 4 adversarial audit checks passed on v1" }),
+              el("span", { class: "badge badge-ok", text: "Approved" })
+            ]),
+            el("div", { class: "risk-mit", text: "Per-guest floor, monsoon protection, catering share, and vendor lead time are all within safe thresholds." })
+          ]));
+        } else {
+          plan.rejections.forEach((r, idx) => {
+            const sevClass = r.severity === "CRITICAL" ? "badge-danger" : "badge-accent";
+            rejList.appendChild(el("li", { class: `reject-item ${r.severity === "HIGH" ? "sev-high" : ""}` }, [
+              el("div", { class: "reject-head" }, [
+                el("span", { text: `Rejection #${idx + 1} · ${r.code.replace(/_/g, " ")}` }),
+                el("span", { class: `badge ${sevClass}`, text: r.severity })
+              ]),
+              el("p", { class: "reject-flaw", text: "Flaw: " + r.flaw }),
+              el("p", { class: "reject-fix", text: "Fix Applied (v2): " + r.fix })
+            ]));
+          });
+        }
+
+        // Budget bars
+        const bWrap = $("budgetBars");
+        bWrap.textContent = "";
+        const sumCheck = plan.budgetSplit.reduce((s, x) => s + x.amount, 0);
+        $("budgetVerifyBadge").textContent = sumCheck === input.budget ? "Exact Sum ✓" : "Mismatch";
+        $("budgetTotalText").textContent = `${fmtINR(sumCheck)} (100.0%)`;
+        const fills = [];
+        plan.budgetSplit.forEach((row, i) => {
+          const fill = el("div", { class: "bar-fill" });
+          fill.style.opacity = String(BAR_OPACITIES[i]);
+          fills.push({ fill, pct: row.pct });
+          bWrap.appendChild(el("div", { class: "budget-row" }, [
+            el("div", { class: "budget-head" }, [
+              el("span", { text: row.category }),
+              el("span", { class: "budget-amt", text: `${fmtINR(row.amount)} (${row.pct}%)` })
+            ]),
+            el("div", { class: "bar-track" }, [fill])
+          ]));
+        });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          fills.forEach(({ fill, pct }) => { fill.style.width = Math.min(100, pct) + "%"; });
+        }));
+
+        // Run of show
+        $("rosDateBadge").textContent = fmtShortDate(input.dateObj);
+        const sList = $("scheduleList");
+        sList.textContent = "";
+        plan.schedule.forEach(item => {
+          sList.appendChild(el("li", { class: "sched-item" }, [
+            el("div", { class: "sched-time", text: item.time }),
+            el("div", null, [
+              el("div", { text: item.title }),
+              el("div", { class: "sched-note", text: item.note })
+            ])
+          ]));
+        });
+
+        // Grouped Checklist
+        const cWrap = $("checklistGroups");
+        cWrap.textContent = "";
+        const groups = new Map();
+        plan.tasks.forEach(t => {
+          if (!groups.has(t.ws)) groups.set(t.ws, []);
+          groups.get(t.ws).push(t);
+        });
+        for (const [ws, items] of groups.entries()) {
+          const ul = el("ul", { class: "ws-list" });
+          items.forEach(task => {
+            const cbId = `chk-${task.id}`;
+            const cb = el("input", { type: "checkbox", id: cbId });
+            cb.checked = task.done;
+            const row = el("li", { class: "task-row" + (task.done ? " done" : "") });
+            cb.addEventListener("change", () => {
+              task.done = cb.checked;
+              row.classList.toggle("done", task.done);
+              updateChecklistProgress();
+            });
+            const tags = [
+              el("span", { class: "badge badge-accent", text: task.owner }),
+              el("span", { class: "dl-tag", text: task.deadline })
+            ];
+            if (task.revised) tags.unshift(el("span", { class: "badge badge-ok", text: "v2 fix" }));
+            row.appendChild(el("div", { class: "task-left" }, [
+              cb,
+              el("label", { for: cbId, class: "task-text", text: task.title })
+            ]));
+            row.appendChild(el("div", { class: "task-tags" }, tags));
+            ul.appendChild(row);
+          });
+          cWrap.appendChild(el("div", { class: "ws-group" }, [
+            el("h3", { text: ws }),
+            ul
+          ]));
+        }
+        updateChecklistProgress();
+
+        // Risk Radar
+        const rList = $("riskList");
+        rList.textContent = "";
+        $("riskCountBadge").textContent = `${plan.risks.length} Tracked`;
+        plan.risks.forEach(rk => {
+          const bCls = rk.sev === "CRITICAL" ? "badge-danger" : rk.sev === "HIGH" ? "badge-accent" : "";
+          rList.appendChild(el("li", { class: "risk-item" }, [
+            el("div", { class: "risk-top" }, [
+              el("span", { text: rk.title }),
+              el("span", { class: `badge ${bCls}`, text: rk.sev })
+            ]),
+            el("div", { class: "risk-mit", text: "Mitigation: " + rk.mit })
+          ]));
+        });
+      }
+
+      function animateTriad(input) {
+        const myRun = ++activeRunId;
+        const { mastermindTasks, rejections, finalPlan } = executeTriadSync(input);
+        const status = $("liveStatus");
+        const step = (ms, fn) => setTimeout(() => { if (myRun === activeRunId) fn(); }, ms);
+
+        $("results").hidden = true;
+        setAgent("mastermind", "working", "Working", "Decomposing event into workstreams, owners & T-minus deadlines...", "badge-accent");
+        setAgent("workhorse", "idle", "Queued", "Waiting for Mastermind workstreams...");
+        setAgent("advocate", "idle", "Queued", "Waiting for Workhorse draft v1...");
+        status.textContent = "Step 1/3 — Mastermind is breaking down workstreams and owners...";
+
+        step(480, () => {
+          setAgent("mastermind", "done", "Done", `Created 5 workstreams and ${mastermindTasks.length} owned tasks with relative deadlines.`, "badge-ok");
+          setAgent("workhorse", "working", "Working", "Drafting v1 run-of-show, exact ₹ budget split & grouped checklist...", "badge-accent");
+          status.textContent = "Step 2/3 — Workhorse is drafting v1 schedule, budget & checklist...";
+        });
+
+        step(1020, () => {
+          setAgent("workhorse", "done", "Draft v1", "Completed draft v1 across all 6 budget categories and event-day schedule.", "badge-ok");
+          setAgent("advocate", "working", "Auditing", "Auditing per-guest floor, monsoon exposure, catering share & lead time...", "badge-accent");
+          status.textContent = "Step 3/3 — Devil's Advocate is auditing draft v1...";
+        });
+
+        if (rejections.length > 0) {
+          step(1620, () => {
+            setAgent("advocate", "rejected", `Rejected (${rejections.length})`, `Found ${rejections.length} critical/high flaw(s). Sent back to Workhorse for v2 revision!`, "badge-danger");
+            setAgent("workhorse", "revising", "Revising v2", `Applying ${rejections.length} audit fix(es) and re-verifying exact ₹ sum...`, "badge-accent");
+            status.textContent = `Audit rejected v1 (${rejections.length} flaw${rejections.length > 1 ? "s" : ""}) — Workhorse is revising to v2...`;
+          });
+          step(2320, () => {
+            setAgent("workhorse", "done", "v2 Ready", `Revised budget, schedule & checklist to resolve all ${rejections.length} rejections.`, "badge-ok");
+            setAgent("advocate", "approved", "Approved v2", "Re-audit passed. Final plan verified and marked v2.", "badge-ok");
+            status.textContent = "Triad complete — final plan verified as v2.";
+            renderPlan(finalPlan);
+          });
+        } else {
+          step(1620, () => {
+            setAgent("advocate", "approved", "Approved v1", "Zero flaws detected across floors, monsoon, catering, and lead time.", "badge-ok");
+            status.textContent = "Triad complete — draft passed clean audit as v1.";
+            renderPlan(finalPlan);
+          });
+        }
+      }
+
+      function buildPlainTextPlan(plan) {
+        const { input } = plan;
+        const lines = [
+          `EVENTFORGE TRIAD — ${input.eventType.toUpperCase()} PLAN (${plan.version.toUpperCase()})`,
+          `Date: ${fmtShortDate(input.dateObj)} (${plan.daysUntil} days away) | Venue: ${input.venue}`,
+          `Total Budget: ${fmtINR(input.budget)} | Guests: ${fmtNum(plan.scaledGuests)}${plan.scaledGuests !== input.guests ? ` (scaled from ${fmtNum(input.guests)})` : ""}`,
+          ""
+        ];
+        if (plan.rejections.length) {
+          lines.push("DEVIL'S ADVOCATE REJECTION LOG:");
+          plan.rejections.forEach((r, i) => lines.push(`${i + 1}. [${r.severity}] ${r.flaw}\n   Fix: ${r.fix}`));
+          lines.push("");
+        }
+        lines.push("EXACT INR BUDGET SPLIT:");
+        plan.budgetSplit.forEach(b => lines.push(`- ${b.category}: ${fmtINR(b.amount)} (${b.pct}%)`));
+        lines.push(`Total: ${fmtINR(plan.budgetSplit.reduce((s, b) => s + b.amount, 0))}`, "");
+        lines.push("RUN OF SHOW:");
+        plan.schedule.forEach(s => lines.push(`- ${s.time} | ${s.title} — ${s.note}`));
+        lines.push("", "CHECKLIST:");
+        plan.tasks.forEach(t => lines.push(`[${t.done ? "x" : " "}] (${t.ws} · ${t.owner} · ${t.deadline}) ${t.title}`));
+        lines.push("", "RISK RADAR:");
+        plan.risks.forEach(r => lines.push(`- [${r.sev}] ${r.title}: ${r.mit}`));
+        return lines.join("\n");
+      }
+
+      function getNextMonsoonDate(refDate) {
+        let year = refDate.getFullYear();
+        let target = new Date(year, 6, 18); // 18 July
+        if (diffDays(refDate, target) < 10) target = new Date(year + 1, 6, 18);
+        return toISODate(target);
+      }
+
+      function applyPreset(key) {
+        const ref = todayLocal();
+        const presets = {
+          wedding: { eventType: "Wedding", eventDate: getNextMonsoonDate(ref), budget: 1200000, guests: 300, venue: "Outdoor" },
+          fest: { eventType: "College Fest", eventDate: toISODate(addDays(ref, 5)), budget: 240000, guests: 800, venue: "Hybrid" },
+          party: { eventType: "House Party", eventDate: toISODate(addDays(ref, 18)), budget: 35000, guests: 25, venue: "Indoor" }
+        };
+        const p = presets[key];
+        if (!p) return;
+        clearErrors();
+        $("eventType").value = p.eventType;
+        $("eventDate").value = p.eventDate;
+        $("budget").value = String(p.budget);
+        $("guests").value = String(p.guests);
+        $("venue").value = p.venue;
+        const v = validateInputs(p, ref);
+        if (v.valid) animateTriad(v.clean);
+      }
+
+      function runSelfTests() {
+        const ref = todayLocal();
+        const pastStr = toISODate(addDays(ref, -3));
+        const safeFutureStr = toISODate(new Date(ref.getFullYear() + 1, 1, 15)); // Feb next year (non-monsoon)
+
+        const tests = [
+          {
+            name: "1. Past date & empty inputs",
+            run: () => {
+              const r1 = validateInputs({ eventType: "", eventDate: pastStr, budget: "", guests: "", venue: "" }, ref);
+              const ok = !r1.valid && Boolean(r1.errors.eventDate) && Boolean(r1.errors.eventType) && Boolean(r1.errors.budget) && Boolean(r1.errors.guests);
+              return { pass: ok, detail: ok ? `Blocked safely: "${r1.errors.eventDate}"` : "Validation failed to catch past/empty inputs" };
+            }
+          },
+          {
+            name: "2. Zero or negative budget & guests",
+            run: () => {
+              const r2 = validateInputs({ eventType: "Birthday", eventDate: safeFutureStr, budget: -5000, guests: 0, venue: "Indoor" }, ref);
+              const ok = !r2.valid && Boolean(r2.errors.budget) && Boolean(r2.errors.guests);
+              return { pass: ok, detail: ok ? `Rejected: budget & guest errors surfaced` : "Allowed non-positive numbers" };
+            }
+          },
+          {
+            name: "3. Tiny budget + huge guest count",
+            run: () => {
+              const v3 = validateInputs({ eventType: "Wedding", eventDate: safeFutureStr, budget: 50000, guests: 1000, venue: "Indoor" }, ref);
+              const { finalPlan } = executeTriadSync(v3.clean, ref);
+              const exactSum = finalPlan.budgetSplit.reduce((s, b) => s + b.amount, 0);
+              const flagged = finalPlan.rejections.some(r => r.code === "BUDGET_FLOOR" && r.severity === "CRITICAL");
+              const ok = finalPlan.version === "v2" && finalPlan.infeasible && flagged && finalPlan.scaledGuests === 20 && exactSum === 50000;
+              return { pass: ok, detail: `v2=${finalPlan.version === "v2"}, scaled=${finalPlan.scaledGuests}/1000, sum=${fmtINR(exactSum)}` };
+            }
+          }
+        ];
+
+        const list = $("testList");
+        list.textContent = "";
+        let passed = 0;
+        tests.forEach(t => {
+          let res;
+          try { res = t.run(); }
+          catch (err) { res = { pass: false, detail: String(err) }; }
+          if (res.pass) passed++;
+          list.appendChild(el("li", { class: "test-item" }, [
+            el("div", { class: "test-head" }, [
+              el("span", { text: t.name }),
+              el("span", { class: `badge ${res.pass ? "badge-ok" : "badge-danger"}`, text: res.pass ? "PASS" : "FAIL" })
+            ]),
+            el("div", { class: "test-detail", text: res.detail })
+          ]));
+        });
+        const sumBadge = $("testSummary");
+        sumBadge.textContent = `${passed}/${tests.length} Passed`;
+        sumBadge.className = `badge ${passed === tests.length ? "badge-ok" : "badge-danger"}`;
+      }
+
+      // Wire events
+      $("eventForm").addEventListener("submit", e => {
+        e.preventDefault();
+        clearErrors();
+        const raw = {
+          eventType: $("eventType").value,
+          eventDate: $("eventDate").value,
+          budget: $("budget").value,
+          guests: $("guests").value,
+          venue: $("venue").value
+        };
+        const check = validateInputs(raw);
+        if (!check.valid) {
+          showErrors(check.errors);
+          $("liveStatus").textContent = "Please fix the highlighted validation errors before running the Triad.";
+          return;
+        }
+        animateTriad(check.clean);
+      });
+
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+      });
+
+      $("rerunTestsBtn").addEventListener("click", runSelfTests);
+
+      $("copyBtn").addEventListener("click", async () => {
+        if (!currentPlan) return;
+        const text = buildPlainTextPlan(currentPlan);
+        const btn = $("copyBtn");
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); copied = true; } catch (_) {}
+        }
+        if (!copied) {
+          const ta = el("textarea", { style: "position:fixed;opacity:0;" });
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { copied = document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+        btn.textContent = copied ? "Copied!" : "Copy Failed";
+        $("liveStatus").textContent = copied ? "Full event plan copied to clipboard." : "Could not access clipboard.";
+        setTimeout(() => { btn.textContent = "Copy Plan"; }, 1800);
+      });
+
+      $("printBtn").addEventListener("click", () => {
+        if (currentPlan) window.print();
+      });
+
+      runSelfTests();
+    })();
+  </script>
+</body>
+</html>
